@@ -1,0 +1,595 @@
+
+.housekeeping-page {
+  min-width: 0;
+  min-height: 100vh;
+  padding: 32px;
+  background: #f8f7f3;
+  color: #292d25;
+}
+
+.housekeeping-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+  margin-bottom: 28px;
+}
+
+.housekeeping-breadcrumb {
+  display: block;
+  color: #929589;
+  font-size: 12px;
+  margin-bottom: 9px;
+}
+
+.housekeeping-header h1 {
+  margin: 0 0 7px;
+  color: #33471d;
+  font-size: 27px;
+}
+
+.housekeeping-header p,
+.housekeeping-section-heading p {
+  margin: 0;
+  color: #85887e;
+  font-size: 13px;
+}
+
+.housekeeping-primary-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  padding: 12px 17px;
+  border: none;
+  border-radius: 7px;
+  background: #33471d;
+  color: white;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.housekeeping-primary-btn:hover {
+  background: #263916;
+}
+
+.housekeeping-stats {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 28px;
+}
+
+.housekeeping-stat-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  padding: 19px 14px;
+  background: #fff;
+  border: 1px solid #eeeee8;
+  border-radius: 10px;
+}
+
+.housekeeping-stat-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 41px;
+  height: 41px;
+  border-radius: 9px;
+}
+
+.housekeeping-stat-icon.total {
+  background: #edf0e8;
+  color: #536b3d;
+}
+
+.housekeeping-stat-icon.clean {
+  background: #eaf3e7;
+  color: #4d783d;
+}
+
+.housekeeping-stat-icon.dirty {
+  background: #fff0e8;
+  color: #c47745;
+}
+
+.housekeeping-stat-icon.progress {
+  background: #fff4df;
+  color: #b68535;
+}
+
+.housekeeping-stat-icon.inspected {
+  background: #eaf0f6;
+  color: #547c9e;
+}
+
+.housekeeping-stat-card span {
+  display: block;
+  margin-bottom: 6px;
+  color: #85887e;
+  font-size: 11px;
+}
+
+.housekeeping-stat-card h2 {
+  margin: 0 0 4px;
+  color: #30372a;
+  font-size: 21px;
+}
+
+.housekeeping-stat-card small {
+  color: #a1a398;
+  font-size: 9px;
+}
+
+.housekeeping-content {
+  padding: 23px;
+  background: #fff;
+  border: 1px solid #eeeee8;
+  border-radius: 11px;
+}
+
+.housekeeping-section-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+  margin-bottom: 22px;
+}
+
+.housekeeping-section-heading h2 {
+  margin: 0 0 7px;
+  color: #33471d;
+  font-size: 17px;
+}
+
+.housekeeping-record-count {
+  padding: 7px 11px;
+  border-radius: 20px;
+  background: #f1f2ed;
+  color: #777d6e;
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.housekeeping-toolbar {
+  display: flex;
+  justify-content: space-between;
+  gap: 13px;
+  margin-bottom: 20px;
+}
+
+.housekeeping-search,
+.housekeeping-filter {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 42px;
+  padding: 0 12px;
+  border: 1px solid #e9eae4;
+  border-radius: 7px;
+  color: #858a7e;
+}
+
+.housekeeping-search {
+  flex: 1;
+  max-width: 480px;
+}
+
+.housekeeping-search input {
+  width: 100%;
+  min-width: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: #30372a;
+  font-size: 12px;
+}
+
+.housekeeping-search input::placeholder {
+  color: #a4a69d;
+}
+
+.housekeeping-filter select {
+  border: none;
+  outline: none;
+  background: transparent;
+  color: #53594c;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.housekeeping-table-wrapper {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.housekeeping-table {
+  width: 100%;
+  min-width: 850px;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.housekeeping-table th {
+  padding: 13px 12px;
+  background: #f8f8f5;
+  color: #85897d;
+  font-size: 10px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.housekeeping-table td {
+  padding: 16px 12px;
+  border-bottom: 1px solid #f0f0eb;
+  color: #60665a;
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.housekeeping-table tbody tr:hover {
+  background: #fcfcfa;
+}
+
+.housekeeping-room-number {
+  color: #33471d;
+  font-size: 12px;
+}
+
+.housekeeping-staff {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: #646b5e;
+}
+
+.housekeeping-status {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 5px 9px;
+  border-radius: 20px;
+  font-size: 10px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.housekeeping-status.clean {
+  background: #edf5e9;
+  color: #47703b;
+}
+
+.housekeeping-status.dirty {
+  background: #fff0e8;
+  color: #b96d3b;
+}
+
+.housekeeping-status.in-progress {
+  background: #fff4df;
+  color: #a7792f;
+}
+
+.housekeeping-status.inspected {
+  background: #eaf0f6;
+  color: #4e779b;
+}
+
+.housekeeping-view-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border: none;
+  border-radius: 6px;
+  background: #f0f2eb;
+  color: #536b3d;
+  cursor: pointer;
+}
+
+.housekeeping-view-btn:hover {
+  background: #e4e9dc;
+}
+
+.housekeeping-empty {
+  padding: 35px !important;
+  text-align: center;
+  color: #999 !important;
+}
+
+/* Modals */
+
+.housekeeping-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(22, 28, 17, 0.48);
+  overflow-y: auto;
+}
+
+.housekeeping-modal,
+.housekeeping-details-modal {
+  width: 100%;
+  max-width: 570px;
+  max-height: 90vh;
+  overflow-y: auto;
+  padding: 25px;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 15px 50px rgba(0, 0, 0, 0.15);
+}
+
+.housekeeping-modal-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 15px;
+  margin-bottom: 23px;
+}
+
+.housekeeping-modal-header h2 {
+  margin: 0 0 6px;
+  color: #33471d;
+  font-size: 19px;
+}
+
+.housekeeping-modal-header p {
+  margin: 0;
+  color: #898d82;
+  font-size: 12px;
+}
+
+.housekeeping-modal-header > button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: none;
+  border-radius: 6px;
+  background: #f2f3ef;
+  color: #62685b;
+  cursor: pointer;
+}
+
+.housekeeping-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 17px;
+}
+
+.housekeeping-form-grid label {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  color: #555c4e;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.housekeeping-form-grid input,
+.housekeeping-form-grid select,
+.housekeeping-form-grid textarea {
+  width: 100%;
+  padding: 11px 12px;
+  border: 1px solid #e5e7df;
+  border-radius: 6px;
+  outline: none;
+  background: #fff;
+  color: #343a2f;
+  font-family: inherit;
+  font-size: 12px;
+}
+
+.housekeeping-form-grid input,
+.housekeeping-form-grid select {
+  height: 42px;
+}
+
+.housekeeping-form-grid textarea {
+  resize: vertical;
+}
+
+.housekeeping-form-grid input:focus,
+.housekeeping-form-grid select:focus,
+.housekeeping-form-grid textarea:focus {
+  border-color: #71885a;
+}
+
+.housekeeping-full-width {
+  grid-column: 1 / -1;
+}
+
+.housekeeping-form-error {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 17px 0 0;
+  padding: 10px;
+  border-radius: 6px;
+  background: #fff0f0;
+  color: #bd4b4b;
+  font-size: 11px;
+}
+
+.housekeeping-modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 25px;
+}
+
+.housekeeping-cancel-btn {
+  padding: 11px 17px;
+  border: 1px solid #e4e6df;
+  border-radius: 7px;
+  background: #fff;
+  color: #62685b;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+/* Room details */
+
+.housekeeping-details-modal {
+  max-width: 480px;
+}
+
+.housekeeping-room-summary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 15px;
+  margin-bottom: 20px;
+  border-radius: 9px;
+  background: #f8f8f5;
+}
+
+.housekeeping-room-summary-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 43px;
+  height: 43px;
+  flex-shrink: 0;
+  border-radius: 9px;
+  background: #eaf0e5;
+  color: #536b3d;
+}
+
+.housekeeping-room-summary h3 {
+  margin: 0 0 5px;
+  color: #33471d;
+  font-size: 14px;
+}
+
+.housekeeping-room-summary p {
+  margin: 0;
+  color: #929589;
+  font-size: 11px;
+}
+
+.housekeeping-room-summary .housekeeping-status {
+  margin-left: auto;
+}
+
+.housekeeping-detail-list {
+  border-top: 1px solid #eee;
+}
+
+.housekeeping-detail-list > div {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 15px;
+  padding: 14px 0;
+  border-bottom: 1px solid #f0f0ec;
+}
+
+.housekeeping-detail-list span {
+  color: #85897e;
+  font-size: 11px;
+}
+
+.housekeeping-detail-list strong {
+  max-width: 60%;
+  color: #3b4234;
+  font-size: 11px;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.housekeeping-action-buttons {
+  margin-top: 20px;
+}
+
+.housekeeping-action-buttons .housekeeping-primary-btn {
+  width: 100%;
+}
+
+.housekeeping-approved {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 7px;
+  background: #edf5e9;
+  color: #47703b;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+@media (max-width: 1200px) {
+  .housekeeping-stats {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 750px) {
+  .housekeeping-page {
+    padding: 20px 14px;
+  }
+
+  .housekeeping-header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .housekeeping-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 11px;
+  }
+
+  .housekeeping-stat-card {
+    padding: 15px 10px;
+  }
+
+  .housekeeping-stat-card h2 {
+    font-size: 18px;
+  }
+
+  .housekeeping-content {
+    padding: 15px 10px;
+  }
+
+  .housekeeping-toolbar {
+    flex-direction: column;
+  }
+
+  .housekeeping-search {
+    max-width: none;
+  }
+
+  .housekeeping-filter {
+    width: 100%;
+  }
+
+  .housekeeping-form-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .housekeeping-full-width {
+    grid-column: auto;
+  }
+
+  .housekeeping-modal,
+  .housekeeping-details-modal {
+    padding: 19px;
+  }
+}
+
+@media (max-width: 420px) {
+  .housekeeping-stats {
+    grid-template-columns: 1fr;
+  }
+}
