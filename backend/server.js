@@ -1,12 +1,15 @@
 
 import express from "express";
-import mongoose from "mongoose";
-import cookieParser from "cookie-parser";
 import cors from "cors";
 import helmet from "helmet";
+import cookieParser from "cookie-parser";
 import dotenv from "dotenv";
 
+import connectDB from "./config/db.js";
 import authRoutes from "./routes/authRoutes.js";
+import roomRoutes from "./routes/roomRoutes.js";
+import reservationRoutes from "./routes/reservationRoutes.js";
+import paymentRoutes from "./routes/paymentRoutes.js";
 
 dotenv.config();
 
@@ -14,21 +17,30 @@ const app = express();
 
 app.use(helmet());
 
+const allowedOrigins = [
+    process.env.CLIENT_URL || "http://localhost:5173",
+    process.env.DASHBOARD_URL || "http://localhost:5174",
+];
+
 app.use(cors({
-    origin: process.env.CLIENT_URL || "http://localhost:5173",
+    origin: allowedOrigins,
     credentials: true,
 }));
 
 app.use(express.json({ limit: "10kb" }));
 app.use(cookieParser());
+
 app.use((req, res, next) => {
     if (req.path.startsWith("/api/")) {
         res.set("Cache-Control", "no-store");
     }
     next();
 });
-app.use("/api/auth", authRoutes);
 
+app.use("/api/auth", authRoutes);
+app.use("/api/rooms", roomRoutes);
+app.use("/api/reservations", reservationRoutes);
+app.use("/api/payments", paymentRoutes);
 app.get("/", (req, res) => {
     res.json({ message: "FUNSHO HOTEL API is running." });
 });
@@ -39,9 +51,7 @@ const startServer = async () => {
             throw new Error("Missing MONGO_URI or JWT_SECRET in .env");
         }
 
-        await mongoose.connect(process.env.MONGO_URI);
-
-        console.log("MongoDB connected successfully");
+        await connectDB();
 
         const PORT = process.env.PORT || 5000;
 

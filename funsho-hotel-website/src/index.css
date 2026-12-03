@@ -18,3 +18,15 @@ body {
   min-width: 320px;
   min-height: 100vh;
 }
+/* Prevent text cursor on non-editable website content */
+body {
+  caret-color: transparent;
+}
+
+/* Keep the text cursor inside editable fields */
+input,
+textarea,
+select,
+[contenteditable="true"] {
+  caret-color: auto;
+}

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import {
   CalendarDays,
   Users,
@@ -86,6 +86,7 @@ const facilities = [
 const formatPrice = (amount) => `₦${amount.toLocaleString("en-NG")}`;
 
 function Home() {
+    const navigate = useNavigate();
   const [checkIn, setCheckIn] = useState("");
   const [checkOut, setCheckOut] = useState("");
   const [guests, setGuests] = useState("2");
@@ -100,6 +101,11 @@ function Home() {
       return;
     }
 
+    if (checkIn < today) {
+      alert("Check-in cannot be in the past.");
+      return;
+    }
+
     if (checkOut <= checkIn) {
       alert("Check-out must be after check-in.");
       return;
@@ -111,7 +117,7 @@ function Home() {
       guests,
     });
 
-    window.location.href = `/rooms?${params.toString()}`;
+    navigate(`/booking?${params.toString()}`);
   };
 
   return (
@@ -346,7 +352,7 @@ function Home() {
             </p>
           </div>
 
-          <Link to="/rooms" className="promo-button">
+          <Link to="/booking" className="promo-button">
             Book Your Stay <ArrowRight size={17} />
           </Link>
         </section>
