@@ -132,3 +132,15 @@
     display: none;
   }
 }
+.nav-links button {
+  background: none;
+  border: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  padding: 0;
+}
+
+.nav-links button:hover {
+  color: #33471d;
+}

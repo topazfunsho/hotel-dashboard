@@ -1,12 +1,25 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { Menu, X, Phone } from "lucide-react";
 import "../css/Navbar.css";
 
 function Navbar() {
   const [menuOpen, setMenuOpen] = useState(false);
+  const location = useLocation();
 
   const closeMenu = () => setMenuOpen(false);
+
+  const sectionLink = (section) => {
+    closeMenu();
+
+    if (location.pathname === "/") {
+      document.getElementById(section)?.scrollIntoView({
+        behavior: "smooth",
+      });
+    } else {
+      window.location.href = `/#${section}`;
+    }
+  };
 
   return (
     <header className="site-header">
@@ -32,24 +45,22 @@ function Navbar() {
           <Link to="/" onClick={closeMenu}>
             Home
           </Link>
+
           <Link to="/rooms" onClick={closeMenu}>
             Our Rooms
           </Link>
-          <a href="#about" onClick={closeMenu}>
-            About Us
-          </a>
-          <a href="#facilities" onClick={closeMenu}>
-            Facilities
-          </a>
-          <a href="#contact" onClick={closeMenu}>
-            Contact
-          </a>
+
+          <button onClick={() => sectionLink("about")}>About Us</button>
+
+          <button onClick={() => sectionLink("facilities")}>Facilities</button>
+
+          <button onClick={() => sectionLink("contact")}>Contact</button>
         </div>
 
-        <a href="#booking" className="nav-book-button">
+        <Link to="/booking" className="nav-book-button" onClick={closeMenu}>
           <Phone size={15} />
           Book Your Stay
-        </a>
+        </Link>
       </nav>
     </header>
   );
