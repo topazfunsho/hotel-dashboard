@@ -1,5 +1,6 @@
 import { Routes, Route, Navigate } from "react-router-dom";
 import Home from "./pages/Home";
+import ScrollToTop from "./components/ScrollToTop";
 import Rooms from "./pages/Rooms";
 import Booking from "./pages/Booking";
 
