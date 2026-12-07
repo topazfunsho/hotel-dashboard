@@ -653,3 +653,12 @@
     width: 100%;
   }
 }
+.room-spinner {
+  animation: roomSpin 1s linear infinite;
+}
+
+@keyframes roomSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}

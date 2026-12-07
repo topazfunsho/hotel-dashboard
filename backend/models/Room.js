@@ -58,6 +58,10 @@ const roomSchema = new mongoose.Schema(
             type: [String],
             default: [],
         },
+        floor: {
+            type: String,
+            default: "Not specified",
+        },
 
         images: {
             type: [String],

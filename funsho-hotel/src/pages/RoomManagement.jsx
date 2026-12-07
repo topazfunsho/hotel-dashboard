@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Plus,
   Search,
@@ -15,101 +15,46 @@ import {
   Tv,
   Snowflake,
   MoreHorizontal,
+  LoaderCircle,
 } from "lucide-react";
 
 import "../RoomManagement.css";
 import Sidebar from "../components/Sidebar";
 
-const initialRooms = [
-  {
-    id: 1,
-    number: "101",
-    category: "Standard",
-    floor: "1st Floor",
-    price: 45000,
-    capacity: 2,
-    bed: "Queen Bed",
-    status: "Available",
-    facilities: ["Wi-Fi", "TV", "Air Conditioning"],
-  },
-  {
-    id: 2,
-    number: "102",
-    category: "Standard",
-    floor: "1st Floor",
-    price: 45000,
-    capacity: 2,
-    bed: "Queen Bed",
-    status: "Occupied",
-    facilities: ["Wi-Fi", "TV", "Air Conditioning"],
-  },
-  {
-    id: 3,
-    number: "103",
-    category: "Deluxe",
-    floor: "1st Floor",
-    price: 65000,
-    capacity: 2,
-    bed: "King Bed",
-    status: "Available",
-    facilities: ["Wi-Fi", "TV", "Air Conditioning", "Bathtub"],
-  },
-  {
-    id: 4,
-    number: "201",
-    category: "Deluxe",
-    floor: "2nd Floor",
-    price: 65000,
-    capacity: 2,
-    bed: "King Bed",
-    status: "Reserved",
-    facilities: ["Wi-Fi", "TV", "Air Conditioning", "Bathtub"],
-  },
-  {
-    id: 5,
-    number: "202",
-    category: "Executive Suite",
-    floor: "2nd Floor",
-    price: 95000,
-    capacity: 3,
-    bed: "King Bed",
-    status: "Occupied",
-    facilities: ["Wi-Fi", "TV", "Air Conditioning", "Bathtub"],
-  },
-  {
-    id: 6,
-    number: "203",
-    category: "Executive Suite",
-    floor: "2nd Floor",
-    price: 95000,
-    capacity: 3,
-    bed: "King Bed",
-    status: "Cleaning",
-    facilities: ["Wi-Fi", "TV", "Air Conditioning", "Bathtub"],
-  },
-  {
-    id: 7,
-    number: "301",
-    category: "Presidential Suite",
-    floor: "3rd Floor",
-    price: 180000,
-    capacity: 4,
-    bed: "King Bed",
-    status: "Available",
-    facilities: ["Wi-Fi", "TV", "Air Conditioning", "Bathtub"],
-  },
-  {
-    id: 8,
-    number: "302",
-    category: "Presidential Suite",
-    floor: "3rd Floor",
-    price: 180000,
-    capacity: 4,
-    bed: "King Bed",
-    status: "Maintenance",
-    facilities: ["Wi-Fi", "TV", "Air Conditioning", "Bathtub"],
-  },
-];
+const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000";
+
+const categoryToApi = {
+  Standard: "Standard",
+  Deluxe: "Deluxe",
+  "Executive Suite": "Executive",
+  "Presidential Suite": "Presidential",
+};
+
+const categoryFromApi = {
+  Standard: "Standard",
+  Deluxe: "Deluxe",
+  Executive: "Executive Suite",
+  Presidential: "Presidential Suite",
+};
+
+const statusFromApi = {
+  ready: "Available",
+  dirty: "Cleaning",
+  cleaning: "Cleaning",
+  maintenance: "Maintenance",
+};
+
+const mapRoom = (room) => ({
+  id: room._id,
+  number: room.roomNumber || "",
+  category: categoryFromApi[room.category] || room.category || "",
+  floor: room.floor || "Not specified",
+  price: room.pricePerNight || 0,
+  capacity: room.capacity || 1,
+  bed: room.bedType || "Not specified",
+  status: statusFromApi[room.operationalStatus] || "Available",
+  facilities: room.amenities || [],
+});
 
 const categories = [
   "Standard",
@@ -126,10 +71,15 @@ const roomStatuses = [
   "Maintenance",
 ];
 
-const formatPrice = (price) => `₦${Number(price).toLocaleString("en-NG")}`;
+const formatPrice = (price) => `₦${Number(price || 0).toLocaleString("en-NG")}`;
 
 function RoomManagement() {
-  const [rooms, setRooms] = useState(initialRooms);
+  // States
+  const [rooms, setRooms] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [fetchError, setFetchError] = useState("");
+
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("All");
   const [categoryFilter, setCategoryFilter] = useState("All");
@@ -147,6 +97,37 @@ function RoomManagement() {
 
   const [formError, setFormError] = useState("");
 
+  // Fetch rooms from MongoDB
+  const fetchRooms = useCallback(async () => {
+    try {
+      setLoading(true);
+      setFetchError("");
+
+      const response = await fetch(`${API_URL}/api/rooms`, {
+        method: "GET",
+        credentials: "include",
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.message || "Unable to load rooms.");
+      }
+
+      setRooms((data.rooms || []).map(mapRoom));
+    } catch (error) {
+      console.error("Room loading error:", error);
+      setFetchError(error.message || "Unable to connect to the server.");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchRooms();
+  }, [fetchRooms]);
+
+  // Room statistics
   const stats = [
     {
       title: "Total Rooms",
@@ -180,12 +161,15 @@ function RoomManagement() {
     },
   ];
 
+  // Filter rooms
   const filteredRooms = useMemo(() => {
     return rooms.filter((room) => {
+      const searchTerm = search.toLowerCase();
+
       const searchMatch =
-        room.number.toLowerCase().includes(search.toLowerCase()) ||
-        room.category.toLowerCase().includes(search.toLowerCase()) ||
-        room.floor.toLowerCase().includes(search.toLowerCase());
+        room.number.toLowerCase().includes(searchTerm) ||
+        room.category.toLowerCase().includes(searchTerm) ||
+        room.floor.toLowerCase().includes(searchTerm);
 
       const statusMatch =
         statusFilter === "All" || room.status === statusFilter;
@@ -197,6 +181,7 @@ function RoomManagement() {
     });
   }, [rooms, search, statusFilter, categoryFilter]);
 
+  // Form input changes
   const handleInputChange = (e) => {
     const { name, value } = e.target;
 
@@ -208,7 +193,8 @@ function RoomManagement() {
     setFormError("");
   };
 
-  const handleAddRoom = (e) => {
+  // Add room to MongoDB
+  const handleAddRoom = async (e) => {
     e.preventDefault();
 
     const normalizedNumber = form.number.trim();
@@ -227,44 +213,79 @@ function RoomManagement() {
       return;
     }
 
-    const newRoom = {
-      id: Date.now(),
-      number: normalizedNumber,
-      category: form.category,
-      floor: form.floor,
-      price: Number(form.price),
-      capacity: Number(form.capacity),
-      bed: form.bed,
-      status: form.status,
-      facilities: ["Wi-Fi", "TV", "Air Conditioning"],
-    };
+    try {
+      setSaving(true);
+      setFormError("");
 
-    setRooms((previous) => [...previous, newRoom]);
+      const roomPayload = {
+        roomNumber: normalizedNumber,
+        name: form.category,
+        category: categoryToApi[form.category],
+        floor: form.floor,
+        description: `${form.category} accommodation at FUNSHO HOTEL.`,
+        pricePerNight: Number(form.price),
+        capacity: Number(form.capacity),
+        bedType: form.bed,
+        amenities: ["Wi-Fi", "TV", "Air Conditioning"],
+        images: [],
+        operationalStatus:
+          form.status === "Maintenance"
+            ? "maintenance"
+            : form.status === "Cleaning"
+              ? "cleaning"
+              : "ready",
+      };
 
-    setForm({
-      number: "",
-      category: "Standard",
-      floor: "1st Floor",
-      price: "",
-      capacity: "2",
-      bed: "Queen Bed",
-      status: "Available",
-    });
+      const response = await fetch(`${API_URL}/api/rooms`, {
+        method: "POST",
+        credentials: "include",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(roomPayload),
+      });
 
-    setFormError("");
-    setShowModal(false);
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.message || "Unable to save room.");
+      }
+
+      await fetchRooms();
+
+      setForm({
+        number: "",
+        category: "Standard",
+        floor: "1st Floor",
+        price: "",
+        capacity: "2",
+        bed: "Queen Bed",
+        status: "Available",
+      });
+
+      setShowModal(false);
+      setFormError("");
+    } catch (error) {
+      console.error("Room creation error:", error);
+      setFormError(error.message || "Unable to save room.");
+    } finally {
+      setSaving(false);
+    }
   };
 
+  // Close modal
   const closeModal = () => {
     setShowModal(false);
     setFormError("");
   };
 
+  // Facility icons
   const getFacilityIcon = (facility) => {
     if (facility === "Wi-Fi") return <Wifi size={14} />;
     if (facility === "TV") return <Tv size={14} />;
     if (facility === "Air Conditioning") return <Snowflake size={14} />;
     if (facility === "Bathtub") return <Bath size={14} />;
+
     return null;
   };
 
@@ -273,7 +294,7 @@ function RoomManagement() {
       <Sidebar />
 
       <main className="dashboard-main">
-        <main className="room-management-page">
+        <div className="room-management-page">
           {/* Page header */}
           <header className="room-page-header">
             <div>
@@ -362,6 +383,7 @@ function RoomManagement() {
               <div className="room-inventory-controls">
                 <div className="room-search">
                   <Search size={17} />
+
                   <input
                     type="text"
                     placeholder="Search room number or category..."
@@ -372,25 +394,48 @@ function RoomManagement() {
 
                 <div className="room-filter">
                   <SlidersHorizontal size={15} />
+
                   <select
                     value={statusFilter}
                     onChange={(e) => setStatusFilter(e.target.value)}
                     aria-label="Filter rooms by status"
                   >
                     <option value="All">All Statuses</option>
+
                     {roomStatuses.map((status) => (
                       <option key={status} value={status}>
                         {status}
                       </option>
                     ))}
                   </select>
+
                   <ChevronDown size={14} />
                 </div>
               </div>
             </div>
 
+            {/* Loading state */}
+            {loading && (
+              <div className="no-rooms">
+                <LoaderCircle className="room-spinner" size={30} />
+                <p>Loading rooms from database...</p>
+              </div>
+            )}
+
+            {/* Error state */}
+            {!loading && fetchError && (
+              <div className="no-rooms">
+                <h3>Unable to load rooms</h3>
+                <p>{fetchError}</p>
+
+                <button type="button" onClick={fetchRooms}>
+                  Try Again
+                </button>
+              </div>
+            )}
+
             {/* Room cards */}
-            {filteredRooms.length > 0 ? (
+            {!loading && !fetchError && filteredRooms.length > 0 && (
               <div className="room-cards-grid">
                 {filteredRooms.map((room) => (
                   <article className="room-card" key={room.id}>
@@ -417,6 +462,7 @@ function RoomManagement() {
                     <div className="room-card-details">
                       <div className="room-card-title">
                         <h4>{room.category}</h4>
+
                         <button
                           type="button"
                           className="room-card-more"
@@ -432,6 +478,7 @@ function RoomManagement() {
                           <Users size={14} />
                           {room.capacity} Guests
                         </span>
+
                         <span>
                           <BedDouble size={14} />
                           {room.bed}
@@ -453,17 +500,26 @@ function RoomManagement() {
                           <strong>{formatPrice(room.price)}</strong>
                           <span> / night</span>
                         </div>
+
                         <span className="room-details-label">Room details</span>
                       </div>
                     </div>
                   </article>
                 ))}
               </div>
-            ) : (
+            )}
+
+            {/* Empty state */}
+            {!loading && !fetchError && filteredRooms.length === 0 && (
               <div className="no-rooms">
                 <BedDouble size={38} />
                 <h3>No rooms found</h3>
-                <p>Try changing your search or filter.</p>
+                <p>
+                  {rooms.length === 0
+                    ? "No rooms have been added to your database yet."
+                    : "Try changing your search or filter."}
+                </p>
+
                 <button
                   onClick={() => {
                     setSearch("");
@@ -507,6 +563,7 @@ function RoomManagement() {
                   <div className="room-form-grid">
                     <div className="room-form-group">
                       <label>Room Number *</label>
+
                       <input
                         type="text"
                         name="number"
@@ -519,6 +576,7 @@ function RoomManagement() {
 
                     <div className="room-form-group">
                       <label>Room Category *</label>
+
                       <select
                         name="category"
                         value={form.category}
@@ -534,6 +592,7 @@ function RoomManagement() {
 
                     <div className="room-form-group">
                       <label>Floor *</label>
+
                       <select
                         name="floor"
                         value={form.floor}
@@ -550,6 +609,7 @@ function RoomManagement() {
 
                     <div className="room-form-group">
                       <label>Price Per Night (₦) *</label>
+
                       <input
                         type="number"
                         name="price"
@@ -563,6 +623,7 @@ function RoomManagement() {
 
                     <div className="room-form-group">
                       <label>Guest Capacity</label>
+
                       <select
                         name="capacity"
                         value={form.capacity}
@@ -579,6 +640,7 @@ function RoomManagement() {
 
                     <div className="room-form-group">
                       <label>Bed Type</label>
+
                       <select
                         name="bed"
                         value={form.bed}
@@ -594,6 +656,7 @@ function RoomManagement() {
 
                     <div className="room-form-group full-width">
                       <label>Initial Room Status</label>
+
                       <select
                         name="status"
                         value={form.status}
@@ -603,6 +666,7 @@ function RoomManagement() {
                         <option value="Cleaning">Cleaning</option>
                         <option value="Maintenance">Maintenance</option>
                       </select>
+
                       <small>
                         Occupied and reserved statuses should normally be
                         assigned through the reservation and check-in process.
@@ -617,20 +681,34 @@ function RoomManagement() {
                       type="button"
                       className="cancel-room-button"
                       onClick={closeModal}
+                      disabled={saving}
                     >
                       Cancel
                     </button>
 
-                    <button type="submit" className="save-room-button">
-                      <Plus size={17} />
-                      Add Room
+                    <button
+                      type="submit"
+                      className="save-room-button"
+                      disabled={saving}
+                    >
+                      {saving ? (
+                        <>
+                          <LoaderCircle size={17} className="room-spinner" />
+                          Saving...
+                        </>
+                      ) : (
+                        <>
+                          <Plus size={17} />
+                          Add Room
+                        </>
+                      )}
                     </button>
                   </div>
                 </form>
               </div>
             </div>
           )}
-        </main>
+        </div>
       </main>
     </div>
   );
