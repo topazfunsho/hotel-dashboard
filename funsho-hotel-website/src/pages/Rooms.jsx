@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useSearchParams, useNavigate } from "react-router-dom";
 import {
   CalendarDays,
   Users,
@@ -107,6 +107,7 @@ const categories = [
 const formatPrice = (amount) => `₦${amount.toLocaleString("en-NG")}`;
 
 function Rooms() {
+    const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
 
   const [category, setCategory] = useState("All Rooms");
@@ -162,28 +163,18 @@ function Rooms() {
   };
 
   const handleRoomBooking = () => {
-    if (!checkIn || !checkOut) {
-      alert("Please select your check-in and check-out dates first.");
-      closeRoomDetails();
-      document.getElementById("room-search")?.scrollIntoView({
-        behavior: "smooth",
-      });
-      return;
-    }
+    if (!selectedRoom) return;
 
     const params = new URLSearchParams({
-      room: selectedRoom.id,
-      checkIn,
-      checkOut,
+      room: selectedRoom.category,
       guests,
     });
 
-    alert(
-      `You selected ${selectedRoom.name}. We will build the booking form next.`,
-    );
+    if (checkIn) params.set("checkIn", checkIn);
+    if (checkOut) params.set("checkOut", checkOut);
 
-    // The booking page will use these parameters when we build it.
-    console.log(`/booking?${params.toString()}`);
+    navigate(`/booking?${params.toString()}`);
+    closeRoomDetails();
   };
 
   return (

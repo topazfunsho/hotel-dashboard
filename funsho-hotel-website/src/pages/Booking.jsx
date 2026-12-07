@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import {
   CalendarDays,
@@ -18,6 +18,7 @@ import "../css/Booking.css";
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000";
 
 const today = new Date();
+
 const localToday = [
   today.getFullYear(),
   String(today.getMonth() + 1).padStart(2, "0"),
@@ -29,17 +30,23 @@ const formatCurrency = (amount) =>
     style: "currency",
     currency: "NGN",
     maximumFractionDigits: 0,
-  }).format(amount);
+  }).format(amount || 0);
 
 function Booking() {
   const [searchParams] = useSearchParams();
 
+  // The room category passed from the Rooms page.
+  const selectedRoomCategory = searchParams.get("room") || "";
+
   const [checkIn, setCheckIn] = useState(searchParams.get("checkIn") || "");
+
   const [checkOut, setCheckOut] = useState(searchParams.get("checkOut") || "");
+
   const [guests, setGuests] = useState(searchParams.get("guests") || "2");
 
   const [rooms, setRooms] = useState([]);
   const [selectedRoom, setSelectedRoom] = useState(null);
+  const [requestedRoomDetails, setRequestedRoomDetails] = useState(null);
 
   const [guest, setGuest] = useState({
     fullName: "",
@@ -51,10 +58,47 @@ function Booking() {
 
   const [searching, setSearching] = useState(false);
   const [booking, setBooking] = useState(false);
+
   const [error, setError] = useState("");
   const [successMessage, setSuccessMessage] = useState("");
 
   const [reservation, setReservation] = useState(null);
+
+  // Fetch room information so the selected category can be displayed
+  // even before the customer chooses dates.
+  useEffect(() => {
+    if (!selectedRoomCategory) return;
+
+    let cancelled = false;
+
+    const fetchRequestedRoom = async () => {
+      try {
+        const response = await fetch(`${API_URL}/api/rooms`);
+        const data = await response.json();
+
+        if (!response.ok) {
+          throw new Error(data.message || "Unable to load room details.");
+        }
+
+        const matchingRoom = (data.rooms || []).find(
+          (room) =>
+            room.category?.toLowerCase() === selectedRoomCategory.toLowerCase(),
+        );
+
+        if (!cancelled) {
+          setRequestedRoomDetails(matchingRoom || null);
+        }
+      } catch (err) {
+        console.error("Room details error:", err);
+      }
+    };
+
+    fetchRequestedRoom();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedRoomCategory]);
 
   const numberOfNights =
     checkIn && checkOut
@@ -73,7 +117,16 @@ function Booking() {
     }));
   };
 
-  // Search for available rooms
+  // Clear previous availability whenever stay details change.
+  const clearRoomSelection = () => {
+    setSelectedRoom(null);
+    setRooms([]);
+    setReservation(null);
+    setError("");
+    setSuccessMessage("");
+  };
+
+  // Search for available rooms.
   const handleSearch = async (event) => {
     event.preventDefault();
 
@@ -102,7 +155,11 @@ function Booking() {
       setSearching(true);
 
       const response = await fetch(
-        `${API_URL}/api/reservations/availability?checkIn=${encodeURIComponent(checkIn)}&checkOut=${encodeURIComponent(checkOut)}&guests=${encodeURIComponent(guests)}`,
+        `${API_URL}/api/reservations/availability?checkIn=${encodeURIComponent(
+          checkIn,
+        )}&checkOut=${encodeURIComponent(
+          checkOut,
+        )}&guests=${encodeURIComponent(guests)}`,
       );
 
       const data = await response.json();
@@ -111,10 +168,31 @@ function Booking() {
         throw new Error(data.message || "Unable to search for rooms.");
       }
 
-      setRooms(data.rooms || []);
+      const availableRooms = data.rooms || [];
 
-      if (!data.rooms?.length) {
+      setRooms(availableRooms);
+
+      if (!availableRooms.length) {
         setError("Sorry, no rooms are available for your selected dates.");
+        return;
+      }
+
+      // If the customer arrived with a selected room category,
+      // automatically select an available room in that category.
+      if (selectedRoomCategory) {
+        const matchingRoom = availableRooms.find(
+          (room) =>
+            room.category?.toLowerCase() === selectedRoomCategory.toLowerCase(),
+        );
+
+        if (matchingRoom) {
+          setSelectedRoom(matchingRoom);
+          setError("");
+        } else {
+          setError(
+            `No ${selectedRoomCategory} rooms are available for these dates. You can select another available room below.`,
+          );
+        }
       }
     } catch (err) {
       setError(err.message || "Something went wrong. Please try again.");
@@ -123,15 +201,20 @@ function Booking() {
     }
   };
 
-  // Create reservation and initialise payment
+  // Create reservation and initialise payment.
   const handleBooking = async (event) => {
     event.preventDefault();
 
     setError("");
     setSuccessMessage("");
 
+    if (!checkIn || !checkOut || numberOfNights <= 0) {
+      setError("Please select valid check-in and check-out dates.");
+      return;
+    }
+
     if (!selectedRoom) {
-      setError("Please select a room before continuing.");
+      setError("Please select an available room before continuing.");
       return;
     }
 
@@ -143,7 +226,7 @@ function Booking() {
     try {
       setBooking(true);
 
-      // Create the reservation on the backend.
+      // Create reservation.
       const reservationResponse = await fetch(`${API_URL}/api/reservations`, {
         method: "POST",
         headers: {
@@ -168,6 +251,13 @@ function Booking() {
       }
 
       const newReservation = reservationData.reservation;
+
+      if (!newReservation?._id) {
+        throw new Error(
+          "Reservation was created, but its ID was not returned by the server.",
+        );
+      }
+
       setReservation(newReservation);
 
       // Initialise Paystack payment.
@@ -179,7 +269,7 @@ function Booking() {
             "Content-Type": "application/json",
           },
           body: JSON.stringify({
-            reservationId: newReservation.id,
+            reservationId: newReservation._id,
           }),
         },
       );
@@ -229,6 +319,89 @@ function Booking() {
             <p>Enter your travel details to discover available rooms.</p>
           </div>
 
+          {/* PRESELECTED ROOM */}
+          {selectedRoomCategory && (
+            <section className="available-rooms-section">
+              <div className="available-rooms-heading">
+                <div>
+                  <span className="booking-eyebrow">YOUR ROOM SELECTION</span>
+                  <h2>Selected room preference</h2>
+                </div>
+              </div>
+
+              <div className="booking-room-grid">
+                <article className="booking-room-card selected">
+                  <div className="booking-room-image">
+                    {requestedRoomDetails?.images?.[0] ? (
+                      <img
+                        src={requestedRoomDetails.images[0]}
+                        alt={requestedRoomDetails.name}
+                      />
+                    ) : (
+                      <div className="booking-room-placeholder">
+                        <BedDouble size={45} />
+                      </div>
+                    )}
+
+                    <span>{selectedRoomCategory}</span>
+                  </div>
+
+                  <div className="booking-room-details">
+                    <h3>
+                      {requestedRoomDetails?.name ||
+                        `${selectedRoomCategory} Room`}
+                    </h3>
+
+                    <div className="booking-room-info">
+                      {requestedRoomDetails && (
+                        <>
+                          <span>
+                            <Users size={15} />
+                            Up to {requestedRoomDetails.capacity} guests
+                          </span>
+
+                          <span>
+                            <BedDouble size={15} />
+                            {requestedRoomDetails.bedType}
+                          </span>
+                        </>
+                      )}
+                    </div>
+
+                    {requestedRoomDetails && (
+                      <>
+                        <div className="booking-room-amenities">
+                          {(requestedRoomDetails.amenities || [])
+                            .slice(0, 4)
+                            .map((amenity) => (
+                              <span key={amenity}>{amenity}</span>
+                            ))}
+                        </div>
+
+                        <div className="booking-room-price">
+                          <div>
+                            <strong>
+                              {formatCurrency(
+                                requestedRoomDetails.pricePerNight,
+                              )}
+                            </strong>
+                            <small>/ night</small>
+                          </div>
+                        </div>
+                      </>
+                    )}
+
+                    <p>
+                      {selectedRoom
+                        ? "An available room in this category has been selected."
+                        : "Your room preference is saved. Select your dates and search to confirm availability."}
+                    </p>
+                  </div>
+                </article>
+              </div>
+            </section>
+          )}
+
           {/* DATE AND GUEST SEARCH */}
           <form className="booking-search-form" onSubmit={handleSearch}>
             <div className="booking-field">
@@ -236,12 +409,16 @@ function Booking() {
                 <CalendarDays size={17} />
                 Check-in
               </label>
+
               <input
                 id="checkIn"
                 type="date"
                 min={localToday}
                 value={checkIn}
-                onChange={(e) => setCheckIn(e.target.value)}
+                onChange={(e) => {
+                  setCheckIn(e.target.value);
+                  clearRoomSelection();
+                }}
                 required
               />
             </div>
@@ -251,12 +428,16 @@ function Booking() {
                 <CalendarDays size={17} />
                 Check-out
               </label>
+
               <input
                 id="checkOut"
                 type="date"
                 min={checkIn || localToday}
                 value={checkOut}
-                onChange={(e) => setCheckOut(e.target.value)}
+                onChange={(e) => {
+                  setCheckOut(e.target.value);
+                  clearRoomSelection();
+                }}
                 required
               />
             </div>
@@ -266,10 +447,14 @@ function Booking() {
                 <Users size={17} />
                 Guests
               </label>
+
               <select
                 id="guests"
                 value={guests}
-                onChange={(e) => setGuests(e.target.value)}
+                onChange={(e) => {
+                  setGuests(e.target.value);
+                  clearRoomSelection();
+                }}
               >
                 {[1, 2, 3, 4, 5, 6].map((number) => (
                   <option key={number} value={number}>
@@ -356,6 +541,7 @@ function Booking() {
                           <Users size={15} />
                           Up to {room.capacity} guests
                         </span>
+
                         <span>
                           <BedDouble size={15} />
                           {room.bedType}
@@ -376,7 +562,10 @@ function Booking() {
 
                         <button
                           type="button"
-                          onClick={() => setSelectedRoom(room)}
+                          onClick={() => {
+                            setSelectedRoom(room);
+                            setError("");
+                          }}
                           className={
                             selectedRoom?._id === room._id
                               ? "room-selected-button"
@@ -405,7 +594,9 @@ function Booking() {
             <form className="booking-details-layout" onSubmit={handleBooking}>
               <div className="booking-guest-form">
                 <span className="booking-eyebrow">GUEST INFORMATION</span>
+
                 <h2>Tell us about yourself</h2>
+
                 <p>Enter your details so we can prepare your reservation.</p>
 
                 <div className="booking-input-group">
@@ -454,6 +645,7 @@ function Booking() {
                   <label htmlFor="specialRequests">
                     Special requests (optional)
                   </label>
+
                   <textarea
                     id="specialRequests"
                     rows="4"
@@ -466,12 +658,14 @@ function Booking() {
 
               <aside className="booking-summary">
                 <span className="booking-eyebrow">YOUR RESERVATION</span>
+
                 <h2>Booking summary</h2>
 
                 <div className="booking-summary-room">
                   <div className="booking-summary-icon">
                     <BedDouble size={25} />
                   </div>
+
                   <div>
                     <strong>{selectedRoom.name}</strong>
                     <small>Room {selectedRoom.roomNumber}</small>
