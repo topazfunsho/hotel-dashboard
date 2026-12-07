@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, useEffect, useCallback } from "react";
 import {
   Search,
   Plus,
@@ -19,79 +19,6 @@ import {
 import Sidebar from "../components/Sidebar";
 import "../css/Reservations.css";
 
-const initialReservations = [
-  {
-    id: "FH-2026-001",
-    guest: "Michael Johnson",
-    email: "michael@gmail.com",
-    phone: "08012345678",
-    room: "101",
-    category: "Standard",
-    checkIn: "2026-12-02",
-    checkOut: "2026-12-05",
-    guests: 2,
-    amount: 135000,
-    payment: "Paid",
-    status: "Confirmed",
-  },
-  {
-    id: "FH-2026-002",
-    guest: "Sarah Williams",
-    email: "sarah@gmail.com",
-    phone: "08023456789",
-    room: "103",
-    category: "Deluxe",
-    checkIn: "2026-12-03",
-    checkOut: "2026-12-06",
-    guests: 2,
-    amount: 195000,
-    payment: "Deposit",
-    status: "Awaiting Check-in",
-  },
-  {
-    id: "FH-2026-003",
-    guest: "David Anderson",
-    email: "david@gmail.com",
-    phone: "08034567890",
-    room: "201",
-    category: "Deluxe",
-    checkIn: "2026-12-04",
-    checkOut: "2026-12-07",
-    guests: 1,
-    amount: 195000,
-    payment: "Unpaid",
-    status: "Pending",
-  },
-  {
-    id: "FH-2026-004",
-    guest: "Grace Thompson",
-    email: "grace@gmail.com",
-    phone: "08045678901",
-    room: "202",
-    category: "Executive Suite",
-    checkIn: "2026-12-05",
-    checkOut: "2026-12-09",
-    guests: 3,
-    amount: 380000,
-    payment: "Paid",
-    status: "Confirmed",
-  },
-  {
-    id: "FH-2026-005",
-    guest: "Daniel Smith",
-    email: "daniel@gmail.com",
-    phone: "08056789012",
-    room: "301",
-    category: "Presidential Suite",
-    checkIn: "2026-12-01",
-    checkOut: "2026-12-03",
-    guests: 2,
-    amount: 360000,
-    payment: "Refunded",
-    status: "Cancelled",
-  },
-];
-
 const filters = [
   "All",
   "Confirmed",
@@ -103,7 +30,7 @@ const filters = [
 ];
 
 const formatDate = (date) =>
-  new Date(`${date}T00:00:00`).toLocaleDateString("en-GB", {
+  new Date(date).toLocaleDateString("en-GB", {
     day: "2-digit",
     month: "short",
     year: "numeric",
@@ -116,8 +43,48 @@ const formatMoney = (amount) =>
     maximumFractionDigits: 0,
   }).format(amount);
 
+const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000";
+
+const mapReservation = (item) => {
+  const statusMap = {
+    pending_payment: "Pending",
+    confirmed: "Confirmed",
+    checked_in: "Checked-in",
+    checked_out: "Checked-out",
+    cancelled: "Cancelled",
+    no_show: "Cancelled",
+    expired: "Cancelled",
+  };
+
+  const paymentMap = {
+    unpaid: "Unpaid",
+    paid: "Paid",
+    failed: "Unpaid",
+    refunded: "Refunded",
+  };
+
+  return {
+    id: item.reservationNumber,
+    databaseId: item._id,
+    guest: item.guest?.fullName || "Unknown Guest",
+    email: item.guest?.email || "",
+    phone: item.guest?.phone || "",
+    room: item.room?.roomNumber || "N/A",
+    category: item.room?.category || item.room?.name || "N/A",
+    checkIn: item.checkIn,
+    checkOut: item.checkOut,
+    guests: item.numberOfGuests,
+    amount: item.totalAmount,
+    payment: paymentMap[item.paymentStatus] || "Unpaid",
+    status: statusMap[item.status] || item.status,
+    specialRequests: item.specialRequests || "",
+  };
+};
+
 function Reservations() {
-  const [reservations, setReservations] = useState(initialReservations);
+  const [reservations, setReservations] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [fetchError, setFetchError] = useState("");
   const [search, setSearch] = useState("");
   const [activeFilter, setActiveFilter] = useState("All");
   const [showModal, setShowModal] = useState(false);
@@ -236,6 +203,37 @@ function Reservations() {
 
     setShowModal(false);
   };
+  const fetchReservations = useCallback(async () => {
+    try {
+      setLoading(true);
+      setFetchError("");
+
+      const response = await fetch(`${API_URL}/api/reservations`, {
+        method: "GET",
+        credentials: "include",
+        headers: {
+          "Content-Type": "application/json",
+        },
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.message || "Failed to load reservations.");
+      }
+
+      setReservations((data.reservations || []).map(mapReservation));
+    } catch (error) {
+      console.error("Reservations fetch error:", error);
+      setFetchError(error.message || "Unable to load reservations.");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchReservations();
+  }, [fetchReservations]);
 
   const statusClass = (status) => status.toLowerCase().replaceAll(" ", "-");
 
@@ -309,6 +307,14 @@ function Reservations() {
         </section>
 
         <section className="reservation-content">
+          {fetchError && (
+            <div className="reservation-form-error">
+              {fetchError}
+              <button type="button" onClick={fetchReservations}>
+                Try Again
+              </button>
+            </div>
+          )}
           <div className="reservation-content-heading">
             <div>
               <h2>All Reservations</h2>
@@ -317,6 +323,14 @@ function Reservations() {
             <span className="reservation-record-count">
               {filteredReservations.length} records
             </span>
+            <button
+              type="button"
+              className="reservation-primary-btn"
+              onClick={fetchReservations}
+              disabled={loading}
+            >
+              {loading ? "Refreshing..." : "Refresh Bookings"}
+            </button>
           </div>
 
           <div className="reservation-toolbar">
@@ -366,79 +380,92 @@ function Reservations() {
               </thead>
 
               <tbody>
-                {filteredReservations.map((reservation) => (
-                  <tr key={reservation.id}>
-                    <td>
-                      <strong className="booking-reference">
-                        {reservation.id}
-                      </strong>
-                    </td>
-
-                    <td>
-                      <div className="reservation-guest">
-                        <div className="guest-avatar">
-                          {reservation.guest.charAt(0).toUpperCase()}
-                        </div>
-                        <div>
-                          <strong>{reservation.guest}</strong>
-                          <span>{reservation.email}</span>
-                        </div>
+                {loading ? (
+                  <tr>
+                    <td colSpan="8">
+                      <div className="reservation-empty">
+                        <p>Loading reservations...</p>
                       </div>
                     </td>
-
-                    <td>
-                      <strong>Room {reservation.room}</strong>
-                      <span className="table-subtext">
-                        {reservation.category}
-                      </span>
-                    </td>
-
-                    <td>
-                      <strong>{formatDate(reservation.checkIn)}</strong>
-                      <span className="table-subtext">
-                        to {formatDate(reservation.checkOut)}
-                      </span>
-                    </td>
-
-                    <td>
-                      <strong>{formatMoney(reservation.amount)}</strong>
-                    </td>
-
-                    <td>
-                      <span
-                        className={`payment-status ${reservation.payment.toLowerCase()}`}
-                      >
-                        {reservation.payment}
-                      </span>
-                    </td>
-
-                    <td>
-                      <span
-                        className={`reservation-status ${statusClass(reservation.status)}`}
-                      >
-                        {reservation.status}
-                      </span>
-                    </td>
-
-                    <td>
-                      <button
-                        className="reservation-view-btn"
-                        title="View reservation"
-                        onClick={() => setSelectedReservation(reservation)}
-                      >
-                        <Eye size={17} />
-                      </button>
-                    </td>
                   </tr>
-                ))}
+                ) : (
+                  filteredReservations.map((reservation) => (
+                    <tr key={reservation.id}>
+                      <td>
+                        <strong className="booking-reference">
+                          {reservation.id}
+                        </strong>
+                      </td>
 
-                {filteredReservations.length === 0 && (
+                      <td>
+                        <div className="reservation-guest">
+                          <div className="guest-avatar">
+                            {reservation.guest.charAt(0).toUpperCase()}
+                          </div>
+                          <div>
+                            <strong>{reservation.guest}</strong>
+                            <span>{reservation.email}</span>
+                          </div>
+                        </div>
+                      </td>
+
+                      <td>
+                        <strong>Room {reservation.room}</strong>
+                        <span className="table-subtext">
+                          {reservation.category}
+                        </span>
+                      </td>
+
+                      <td>
+                        <strong>{formatDate(reservation.checkIn)}</strong>
+                        <span className="table-subtext">
+                          to {formatDate(reservation.checkOut)}
+                        </span>
+                      </td>
+
+                      <td>
+                        <strong>{formatMoney(reservation.amount)}</strong>
+                      </td>
+
+                      <td>
+                        <span
+                          className={`payment-status ${reservation.payment.toLowerCase()}`}
+                        >
+                          {reservation.payment}
+                        </span>
+                      </td>
+
+                      <td>
+                        <span
+                          className={`reservation-status ${statusClass(reservation.status)}`}
+                        >
+                          {reservation.status}
+                        </span>
+                      </td>
+
+                      <td>
+                        <button
+                          className="reservation-view-btn"
+                          title="View reservation"
+                          onClick={() => setSelectedReservation(reservation)}
+                        >
+                          <Eye size={17} />
+                        </button>
+                      </td>
+                    </tr>
+                  ))
+                )}
+                {!loading && filteredReservations.length === 0 && (
                   <tr>
                     <td colSpan="8">
                       <div className="reservation-empty">
                         <CalendarDays size={32} />
                         <h3>No reservations found</h3>
-                        <p>Try another search or change your filters.</p>
+                        <p>
+                          {fetchError
+                            ? "Unable to retrieve reservations."
+                            : "Customer bookings will appear here."}
+                        </p>
                       </div>
                     </td>
                   </tr>

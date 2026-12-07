@@ -305,3 +305,28 @@ export const createReservation = async (req, res) => {
         }
     }
 };
+
+
+// import Reservation from "../models/Reservation.js";
+
+// Get all reservations for the hotel dashboard
+export const getReservations = async (req, res) => {
+    try {
+        const reservations = await Reservation.find()
+            .populate("room", "roomNumber name category pricePerNight")
+            .sort({ createdAt: -1 });
+
+        res.status(200).json({
+            success: true,
+            count: reservations.length,
+            reservations,
+        });
+    } catch (error) {
+        console.error("Get reservations error:", error);
+
+        res.status(500).json({
+            success: false,
+            message: "Failed to retrieve reservations.",
+        });
+    }
+};
